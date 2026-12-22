@@ -10,7 +10,7 @@
         :display="display"
         :icon="b.icon"
         :config="config"
-        v-on:legend-button-click="button_click"
+        @legend-button-click="button_click"
     >
     </legend-button>
 </span>
@@ -25,6 +25,7 @@ export default {
         'buttons', 'tv_id', 'ov_id', 'grid_id', 'index',
         'display', 'config'
     ],
+    emits: ['legend-button-click'],
     components: {
         LegendButton
     },

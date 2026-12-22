@@ -6,26 +6,26 @@
             v-bind:grid_id="grid_id"
             v-bind:common="legend_props"
             v-bind:meta_props="get_meta_props"
-            v-on:legend-button-click="button_click">
+            @legend-button-click="button_click">
         </chart-legend>
         <grid v-bind="grid_props" ref="grid"
             v-bind:grid_id="grid_id"
-             v-on:register-kb-listener="register_kb"
-             v-on:remove-kb-listener="remove_kb"
-             v-on:range-changed="range_changed"
-             v-on:cursor-changed="cursor_changed"
-             v-on:cursor-locked="cursor_locked"
-             v-on:layer-meta-props="emit_meta_props"
-             v-on:custom-event="emit_custom_event"
-             v-on:sidebar-transform="sidebar_transform"
-             v-on:rezoom-range="rezoom_range">
+             @register-kb-listener="register_kb"
+             @remove-kb-listener="remove_kb"
+             @range-changed="range_changed"
+             @cursor-changed="cursor_changed"
+             @cursor-locked="cursor_locked"
+             @layer-meta-props="emit_meta_props"
+             @custom-event="emit_custom_event"
+             @sidebar-transform="sidebar_transform"
+             @rezoom-range="rezoom_range">
         </grid>
         <sidebar
             :ref="'sb-' + grid_id"
             v-bind="sidebar_props"
             v-bind:grid_id="grid_id"
             v-bind:rerender="rerender"
-            v-on:sidebar-transform="sidebar_transform">
+            @sidebar-transform="sidebar_transform">
         </sidebar>
     </div>
 </template>
@@ -40,6 +40,10 @@ import Shaders from '../mixins/shaders.js'
 export default {
     name: 'GridSection',
     props: ['common', 'grid_id'],
+    emits: [
+        'register-kb-listener', 'remove-kb-listener', 'range-changed',
+        'cursor-changed', 'cursor-locked', 'sidebar-transform',
+        'layer-meta-props', 'custom-event', 'legend-button-click'],
     mixins: [Shaders],
     components: {
         Grid,
@@ -64,7 +68,7 @@ export default {
             this.$emit('sidebar-transform', s)
         },
         emit_meta_props(d) {
-            this.$set(this.meta_props, d.layer_id, d)
+            this.meta_props[d.layer_id] = d
             this.$emit('layer-meta-props', d)
         },
         emit_custom_event(d) {
@@ -95,6 +99,7 @@ export default {
         }
     },
     computed: {
+        grids_hash() { return this.ghash(this.$props.common) },
         // Component-specific props subsets:
         grid_props() {
             const id = this.$props.grid_id
@@ -156,27 +161,14 @@ export default {
         }
     },
     watch: {
-        common: {
-            handler: function (val, old_val) {
-                let newhash = this.ghash(val)
-                if (newhash !== this.last_ghash) {
-                    this.rerender++
-                }
-
-                if(val.data.length !== old_val.data.length) {
-                    // Look at this nasty trick!
-                    this.rerender++
-                }
-                 this.last_ghash = newhash
-            },
-            deep: true
-        }
+        // Look at this nasty trick!
+        'common.data.length'() { this.rerender++ },
+        grids_hash() { this.rerender++ }
     },
     data() {
         return {
             meta_props: {},
-            rerender: 0,
-            last_ghash: ''
+            rerender: 0
         }
     }
 }

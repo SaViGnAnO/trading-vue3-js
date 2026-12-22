@@ -12,12 +12,12 @@ export default {
         window.addEventListener('keypress', this.keypress)
         this._listeners = {}
     },
-        beforeUnmount: function () {
+    beforeUnmount: function () {
         window.removeEventListener('keydown', this.keydown)
         window.removeEventListener('keyup', this.keyup)
         window.removeEventListener('keypress', this.keypress)
     },
-    render(h) { return h() },
+    render() { return [] },
     methods: {
         keydown (event) {
             for (var id in this._listeners) {

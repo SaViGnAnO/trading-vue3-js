@@ -6,15 +6,15 @@
             :key="grid.id" ref="sec"
             v-bind:common="section_props(i)"
             v-bind:grid_id="i"
-            v-on:register-kb-listener="register_kb"
-            v-on:remove-kb-listener="remove_kb"
-            v-on:range-changed="range_changed"
-            v-on:cursor-changed="cursor_changed"
-            v-on:cursor-locked="cursor_locked"
-            v-on:sidebar-transform="set_ytransform"
-            v-on:layer-meta-props="layer_meta_props"
-            v-on:custom-event="emit_custom_event"
-            v-on:legend-button-click="legend_button_click"
+            @register-kb-listener="register_kb"
+            @remove-kb-listener="remove_kb"
+            @range-changed="range_changed"
+            @cursor-changed="cursor_changed"
+            @cursor-locked="cursor_locked"
+            @sidebar-transform="set_ytransform"
+            @layer-meta-props="layer_meta_props"
+            @custom-event="emit_custom_event"
+            @legend-button-click="legend_button_click"
             >
         </grid-section>
         <botbar v-bind="botbar_props"
@@ -33,6 +33,7 @@ import GridSection from './Section.vue'
 import Botbar from './Botbar.vue'
 import Keyboard from './Keyboard.vue'
 import Shaders from '../mixins/shaders.js'
+import VueCompat, { track_deep } from '../stuff/vue_compat.js'
 import DataTrack from '../mixins/datatrack.js'
 import TI from './js/ti_mapping.js'
 import Const from '../stuff/constants.js'
@@ -45,7 +46,8 @@ export default {
         'overlays', 'tv_id', 'config', 'buttons', 'toolbar', 'ib',
         'skin', 'timezone'
     ],
-    mixins: [Shaders, DataTrack],
+    emits: ['custom-event', 'range-changed', 'legend-button-click'],
+    mixins: [Shaders, DataTrack, VueCompat],
     components: {
         GridSection,
         Botbar,
@@ -112,7 +114,7 @@ export default {
         set_ytransform(s) {
             let obj = this.y_transforms[s.grid_id] || {}
             Object.assign(obj, s)
-            this.$set(this.y_transforms, s.grid_id, obj)
+            this.y_transforms[s.grid_id] = obj
             this.update_layout()
             Utils.overwrite(this.range, this.range)
         },
@@ -206,10 +208,9 @@ export default {
         layer_meta_props(d) {
             // TODO: check reactivity when layout is changed
             if (!(d.grid_id in this.layers_meta)) {
-                this.$set(this.layers_meta, d.grid_id, {})
+                this.layers_meta[d.grid_id] = {}
             }
-            this.$set(this.layers_meta[d.grid_id],
-                d.layer_id, d)
+            this.layers_meta[d.grid_id][d.layer_id] = d
 
             // Rerender
             this.update_layout()
@@ -328,6 +329,11 @@ export default {
         },
         forced_tf() {
             return this.chart.tf
+        },
+        // New object on each change within data
+        data_version() {
+            track_deep(this.$props.data)
+            return {}
         }
     },
     data() {
@@ -406,8 +412,9 @@ export default {
             this.update_layout(true)
             this.ce('exec-all-scripts')
         },
-        data: {
-            handler: function(n, p) {
+        data_version: {
+            handler: function() {
+                const n = this.$props.data
                 if (!this.sub.length) this.init_range()
                 const sub = this.subset()
                 // Fixes Infinite loop warn, when the subset is empty
@@ -426,8 +433,7 @@ export default {
                 this.update_last_values()
                 // TODO: update legend values for overalys
                 this.rerender++
-            },
-            deep: true
+            }
         }
     }
 }

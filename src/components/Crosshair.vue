@@ -5,7 +5,9 @@ import Utils from '../stuff/utils.js'
 
 export default {
     name: 'Crosshair',
+    inheritAttrs: false,
     props: [ 'cursor', 'colors', 'layout', 'sub' ],
+    emits: ['new-grid-layer', 'redraw-grid'],
     methods: {
         create() {
             this.ch = new Crosshair(this)
@@ -38,6 +40,6 @@ export default {
             deep: true
         }
     },
-    render(h) { return h() }
+    render() { return [] }
 }
 </script>

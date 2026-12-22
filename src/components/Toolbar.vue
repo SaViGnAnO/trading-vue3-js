@@ -2,8 +2,7 @@
 <template>
     <div class="trading-vue-toolbar" :style="styles"
         :key="tool_count">
-        <toolbar-item v-for="(tool, i) in groups"
-            v-if="tool.icon && !tool.hidden"
+        <toolbar-item v-for="(tool, i) in groups.filter(x => x.icon && !x.hidden)"
             @item-selected="selected"
             :key="i"
             :data="tool"
@@ -25,6 +24,7 @@ export default {
     props: [
         'data', 'height', 'colors', 'tv_id', 'config'
     ],
+    emits: ['custom-event'],
     components: { ToolbarItem },
     mounted() {
     },
@@ -84,15 +84,8 @@ export default {
         }
     },
     watch: {
-        data: {
-            handler(n) {
-                // For some reason Vue.js doesn't want to
-                // update 'tools' automatically when new item
-                // is pushed/removed. Yo, Vue, I herd you
-                // you want more dirty tricks?
-                if (n.tools) this.tool_count = n.tools.length
-            },
-            deep: true
+        'data.tools.length'(n) {
+            if (n !== undefined) this.tool_count = n
         }
     },
     data() { return { tool_count: 0, sub_map: {} } }

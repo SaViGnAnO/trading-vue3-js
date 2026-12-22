@@ -31,6 +31,10 @@ let common = {
         libraryTarget: 'umd',
         //libraryExport: "default"
     },
+    // The app brings its own Vue. Two instances would break the reactivity
+    externals: {
+        vue: { commonjs: 'vue', commonjs2: 'vue', amd: 'vue', root: 'Vue' }
+    },
     performance: {
         maxEntrypointSize: 1024000,
         maxAssetSize: 1024000

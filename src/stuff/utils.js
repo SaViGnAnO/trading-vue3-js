@@ -78,7 +78,11 @@ export default {
 
     // Update array keeping the same reference
     overwrite(arr, new_arr) {
-        arr.splice(0, arr.length, ...new_arr)
+        // Vue 3 only triggers watchers if values really change, but a lot of
+        // code relies on overwrite(x, x) to force a redraw => empty it first
+        const copy = [...new_arr]
+        arr.splice(0, arr.length)
+        arr.push(...copy)
     },
 
     // Copy layout in reactive way

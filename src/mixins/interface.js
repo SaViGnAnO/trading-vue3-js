@@ -7,7 +7,7 @@ export default {
     props: ['ux', 'updater', 'colors', 'wrapper'],
     mounted() {
         this._$emit = this.$emit
-        this.$emit = this.custom_event
+        this.$.emit = this.custom_event  // this.$emit is readonly in Vue 3
         if (this.init) this.init()
     },
     methods: {

@@ -6,10 +6,16 @@
 
 export default {
     name: 'KeyboardListener',
-    render(h) { return h() },
-    created: function () {
+    inheritAttrs: false,
+    emits: [
+        'register-kb-listener', 'remove-kb-listener',
+        'keydown', 'keyup', 'keypress'
+    ],
+    render() { return [] },
+    // Not in created(): $refs (see Chart.register_kb) are set after rendering in Vue 3
+    mounted: function () {
         this.$emit('register-kb-listener', {
-        id: this._kid || (this._kid = ++KeyboardListener._idc),
+            id: this.$.uid,
             keydown: this.keydown,
             keyup: this.keyup,
             keypress: this.keypress
@@ -17,7 +23,7 @@ export default {
     },
     beforeUnmount: function () {
         this.$emit('remove-kb-listener', {
-        id: this._kid
+            id: this.$.uid
         })
     },
     methods: {
@@ -32,9 +38,5 @@ export default {
         },
     }
 }
-
-// Simple incremental id counter (Vue 3 removed _uid from public instance)
-// Not reactive and only used for bookkeeping in parent.
-KeyboardListener._idc = 0
 
 </script>

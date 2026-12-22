@@ -294,9 +294,16 @@ export default class Grid {
             if (!l.display) return
             this.ctx.save()
             let r = l.renderer
-            if (r.pre_draw) r.pre_draw(this.ctx)
-            r.draw(this.ctx)
-            if (r.post_draw) r.post_draw(this.ctx)
+            try {
+                if (r.pre_draw) r.pre_draw(this.ctx)
+                r.draw(this.ctx)
+                if (r.post_draw) r.post_draw(this.ctx)
+            } catch(e) {
+                // In Vue 3 an exception during an update would break the
+                // whole chart, not only this overlay
+                if (l.error !== e.message) console.error(`Overlay ${l.id}:`, e)
+                l.error = e.message
+            }
             this.ctx.restore()
         })
 

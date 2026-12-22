@@ -1,5 +1,7 @@
 // extensions control
 
+import { markRaw, reactive } from 'vue'
+
 export default {
     mounted() {
         this.ctrllist()
@@ -14,7 +16,7 @@ export default {
             for (var x of this.$props.extensions) {
                 let name = x.Main.__name__
                 if (!this.xSettings[name]) {
-                    this.$set(this.xSettings, name, {})
+                    this.xSettings[name] = {}
                 }
                 let nc = new x.Main(
                     this,      // tv inst
@@ -22,7 +24,9 @@ export default {
                     this.xSettings[name] // settings
                 )
                 nc.name = name
-                this.controllers.push(nc)
+                // Only widgets have to be reactive (see computed ws)
+                if (nc.widgets) nc.widgets = reactive(nc.widgets)
+                this.controllers.push(markRaw(nc))
             }
             return this.controllers
         },

@@ -9,6 +9,13 @@ export default {
         'layout', 'sub', 'data', 'settings', 'grid_id',
         'font', 'config', 'meta', 'tf', 'i0', 'last'
     ],
+    inheritAttrs: false,
+    emits: [
+        'new-grid-layer', 'layer-meta-props', 'delete-grid-layer',
+        'custom-event', 'show-grid-layer', 'drawing-mode-off',
+        'scroll-lock', 'change-settings', 'object-selected',
+        'new-shader', 'remove-tool', 'redraw-grid'
+    ],
     mounted() {
         // TODO(1): when hot reloading, dynamicaly changed mixins
         // dissapear (cuz it's a hack), the only way for now
@@ -24,14 +31,10 @@ export default {
 
         this.meta_info()
 
-        // TODO(1): quick fix for vue2, in vue3 we use 3rd party emit
-        try {
-            new Function('return ' + this.$emit)()
-            this._$emit = this.$emit
-            this.$emit = this.custom_event
-        } catch(e) {
-            return
-        }
+        // Everything an overlay emits has to be wrapped to a 'custom-event'.
+        // this.$emit is readonly in Vue 3, so replace it on the internal instance
+        this._$emit = this.$emit
+        this.$.emit = this.custom_event
 
         this._$emit('new-grid-layer', {
             name: this.$options.name,
@@ -99,9 +102,6 @@ export default {
                 args[0].uuid = this.last_ux_id =
                     `${this.grid_id}-${this.id}-${this.uxs_count++}`
             }
-            // TODO: add a namespace to the event name
-            // TODO(2): this prevents call overflow, but
-            // the root of evil is in (1)
             if (event === 'custom-event') return
             this._$emit('custom-event', {event, args})
         },
@@ -130,5 +130,5 @@ export default {
         }
     },
     data() { return { uxs_count: 0, last_ux_id: null } },
-    render(h) { return h() }
+    render() { return [] }
 }

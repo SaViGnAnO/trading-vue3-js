@@ -14,12 +14,14 @@
     </div>
 </template>
 <script>
+import { toRaw } from 'vue'
+
 export default {
     name: 'Widgets',
     props: ['width', 'height', 'map', 'tv', 'dc'],
     methods: {
         initw(id) {
-            return this.$props.map[id].cls
+            return toRaw(this.$props.map[id].cls)
         }
     }
 }

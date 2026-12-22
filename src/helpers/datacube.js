@@ -2,6 +2,7 @@
 // Main DataHelper class. A container for data,
 // which works as a proxy and CRUD interface
 
+import { reactive } from 'vue'
 import Utils from '../stuff/utils.js'
 import DCCore from './dc_core.js'
 import SettProxy from './sett_proxy.js'
@@ -26,7 +27,9 @@ export default class DataCube extends DCCore {
 
         super()
         this.sett = sett
-        this.data = data
+        // Callbacks registered in the constructor (e.g. of the webworker) don't
+        // pass the proxy of the component, so data has to be reactive itself
+        this.data = reactive(data)
         this.sett = SettProxy(sett, this.ww)
         this.agg = new AggTool(this, sett.aggregation)
         this.se_state = {}
@@ -70,7 +73,7 @@ export default class DataCube extends DCCore {
                 obj.p.indexOf(obj.v)
 
             if (i !== -1) {
-                this.tv.$set(obj.p, i, data)
+                obj.p[i] = data
             }
         }
 
