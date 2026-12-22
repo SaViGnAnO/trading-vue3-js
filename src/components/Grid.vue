@@ -20,6 +20,7 @@ import Splitters from "./overlays/Splitters.vue"
 import LineTool from "./overlays/LineTool.vue"
 import RangeTool from "./overlays/RangeTool.vue"
 
+import { h } from 'vue'
 
 export default {
     name: 'Grid',
@@ -28,6 +29,10 @@ export default {
         'width', 'height', 'data', 'grid_id', 'y_transform', 'font', 'tv_id',
         'config', 'meta', 'shaders'
     ],
+    emits: [
+        'custom-event', 'register-tools', 'layer-meta-props',
+        'register-kb-listener', 'remove-kb-listener', 'range-changed',
+        'cursor-changed', 'cursor-locked', 'rezoom-range', 'sidebar-transform'],
     mixins: [Canvas, UxList],
     components: { Crosshair, KeyboardListener },
     created() {
@@ -54,15 +59,6 @@ export default {
         this.$emit('custom-event', {
             event: 'register-tools', args: tools
         })
-        // Vue 3 removed instance $on; use an internal simple bus
-        if (!this._bus) {
-            this._bus = {
-                handlers: [],
-                emit: (e) => this._bus.handlers.forEach(h => h(e)),
-                on: (h) => this._bus.handlers.push(h)
-            }
-        }
-        this._bus.on(e => this.on_ux_event(e, 'grid'))
     },
     beforeUnmount () {
         if (this.renderer) this.renderer.destroy()
@@ -74,7 +70,7 @@ export default {
         this.$nextTick(() => this.redraw())
 
     },
-    render(h) {
+    render() {
         const id = this.$props.grid_id
         const layout = this.$props.layout.grids[id]
         return this.create_canvas(h, `grid-${id}`, {
@@ -91,24 +87,19 @@ export default {
                 backgroundColor: this.$props.colors.back
             },
             hs: [
-                h(Crosshair, {
-                    props: this.common_props(),
-                    on: this.layer_events
-                }),
-                h(KeyboardListener, {
-                    on: this.keyboard_events
-                }),
+                h(Crosshair, Object.assign(
+                    this.common_props(),
+                    this.layer_events
+                )),
+                h(KeyboardListener, this.keyboard_events),
                 h(UxLayer, {
-                    props: {
-                        id, tv_id: this.$props.tv_id,
-                        uxs: this.uxs,
-                        colors: this.$props.colors,
-                        config: this.$props.config,
-                        updater: Math.random()
-                    },
-                    on: {
-                        'custom-event': this.emit_ux_event
-                    }
+                    id,
+                    tv_id: this.$props.tv_id,
+                    uxs: this.uxs,
+                    colors: this.$props.colors,
+                    config: this.$props.config,
+                    updater: Math.random(),
+                    onCustomEvent: this.emit_ux_event
                 })
             ].concat(this.get_overlays(h))
         })
@@ -154,21 +145,21 @@ export default {
                     count[d.type] = 0
                 }
             }
-            return comp_list.map((x, i) => h(x.cls, {
-                    on: this.layer_events,
-                    attrs: Object.assign(this.common_props(), {
-                        id: `${x.type}_${count[x.type]++}`,
-                        type: x.type,
-                        data: x.data,
-                        settings: x.settings,
-                        i0: x.i0,
-                        tf: x.tf,
-                        num: i,
-                        grid_id: this.$props.grid_id,
-                        meta: this.$props.meta,
-                        last: x.last
-                    })
-                })
+            return comp_list.map((x, i) => h(x.cls, Object.assign(
+                this.common_props(),
+                this.layer_events,
+                {
+                    id: `${x.type}_${count[x.type]++}`,
+                    type: x.type,
+                    data: x.data,
+                    settings: x.settings,
+                    i0: x.i0,
+                    tf: x.tf,
+                    num: i,
+                    grid_id: this.$props.grid_id,
+                    meta: this.$props.meta,
+                    last: x.last
+                }))
             )
         },
         common_props() {
@@ -231,7 +222,8 @@ export default {
             // Track changes in calc() functions
             handler: function(ovs) {
                 for (var ov of ovs) {
-                    for (var comp of this.$children) {
+                    for (var layer of this.renderer ? this.renderer.overlays : []) {
+                        let comp = layer.renderer
                         if (typeof comp.id !== 'string') continue
                         let tuple = comp.id.split('_')
                         tuple.pop()
@@ -255,35 +247,38 @@ export default {
     data() {
         return {
             layer_events: {
-                'new-grid-layer': this.new_layer,
-                'delete-grid-layer': this.del_layer,
-                'show-grid-layer': d => {
+                onNewGridLayer: this.new_layer,
+                onDeleteGridLayer: this.del_layer,
+                onShowGridLayer: d => {
                     this.renderer.show_hide_layer(d)
                     this.redraw()
                 },
-                'redraw-grid': this.redraw,
-                'layer-meta-props': d => this.$emit('layer-meta-props', d),
-                'custom-event': d => this.$emit('custom-event', d)
+                onRedrawGrid: this.redraw,
+                onLayerMetaProps: d => this.$emit('layer-meta-props', d),
+                onCustomEvent: d => {
+                    this.on_ux_event(d, 'grid')
+                    this.$emit('custom-event', d)
+                }
             },
             keyboard_events: {
-                'register-kb-listener': event => {
+                onRegisterKbListener: event => {
                     this.$emit('register-kb-listener', event)
                 },
-                'remove-kb-listener': event => {
+                onRemoveKbListener: event => {
                     this.$emit('remove-kb-listener', event)
                 },
-                'keyup': event => {
+                onKeyup: event => {
                     if (!this.is_active) return
                     this.renderer.propagate('keyup', event)
                 },
-                'keydown': event => {
+                onKeydown: event => {
                     if (!this.is_active) return // TODO: is this neeeded?
                     this.renderer.propagate('keydown', event)
                 },
-                'keypress': event => {
+                onKeypress: event => {
                     if (!this.is_active) return
                     this.renderer.propagate('keypress', event)
-                },
+                }
             }
         }
     }

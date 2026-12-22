@@ -1,12 +1,16 @@
 
 // Manager for Inteerface objects
 
+import { markRaw } from 'vue'
+
 export default {
     methods: {
         on_ux_event(d, target) {
             if (d.event === 'new-interface') {
                 if (d.args[0].target === target) {
                     d.args[0].vars = d.args[0].vars || {}
+                    // Components should not be made reactive
+                    d.args[0].component = markRaw(d.args[0].component)
                     d.args[0].grid_id = d.args[1]
                     d.args[0].overlay_id = d.args[2]
                     this.uxs.push(d.args[0])
@@ -49,7 +53,7 @@ export default {
         modify(ux, obj = {}) {
             for (var k in obj) {
                 if (k in ux) {
-                    this.$set(ux, k, obj[k])
+                    ux[k] = obj[k]
                 }
             }
         },

@@ -2,8 +2,8 @@
 <template>
     <div class="tvjs-item-list" :style="list_style()"
         @mousedown="thismousedown">
-        <div v-for="item of items" :class="item_class(item)"
-            v-if="!item.hidden" @click="e => item_click(e, item)"
+        <div v-for="item of items.filter(x => !x.hidden)" :class="item_class(item)"
+            @click="e => item_click(e, item)"
                 :style="item_style(item)">
             <div class="trading-vue-tbicon tvjs-pixelated"
                 :style="icon_style(item)">
@@ -18,12 +18,13 @@
 export default {
     name: 'ItemList',
     props: ['config', 'items', 'colors', 'dc'],
+    emits: ['item-selected', 'close-list'],
     mounted() {
         window.addEventListener(
             'mousedown', this.onmousedown
         )
     },
-        beforeUnmount() {
+    beforeUnmount() {
         window.removeEventListener(
             'mousedown', this.onmousedown
         )

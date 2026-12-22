@@ -10,7 +10,7 @@
             height: this.height+'px'}">
         <toolbar v-if="toolbar"
             ref="toolbar"
-            v-on:custom-event="custom_event"
+            @custom-event="custom_event"
             v-bind="chart_props"
             v-bind:config="chart_config">
         </toolbar>
@@ -24,9 +24,9 @@
             v-bind="chart_props"
             v-bind:tv_id="id"
             v-bind:config="chart_config"
-            v-on:custom-event="custom_event"
-            v-on:range-changed="range_changed"
-            v-on:legend-button-click="legend_button">
+            @custom-event="custom_event"
+            @range-changed="range_changed"
+            @legend-button-click="legend_button">
         </chart>
         <transition name="tvjs-drift">
             <the-tip :data="tip" v-if="tip"
@@ -43,13 +43,16 @@ import Toolbar from './components/Toolbar.vue'
 import Widgets from './components/Widgets.vue'
 import TheTip from './components/TheTip.vue'
 import XControl from './mixins/xcontrol.js'
+import VueCompat from './stuff/vue_compat.js'
+import { markRaw, toRaw } from 'vue'
 
 export default {
     name: 'TradingVue',
     components: {
         Chart, Toolbar, Widgets, TheTip
     },
-    mixins: [ XControl ],
+    mixins: [ XControl, VueCompat ],
+    // No 'emits' here, as custom_event() passes through any event of overlays and extensions
     props: {
         titleTxt: {
             type: String,
@@ -191,7 +194,9 @@ export default {
                 this.chart_config.TOOLBAR : 0
             let chart_props = {
                 title_txt: this.$props.titleTxt,
-                overlays: this.$props.overlays.concat(this.mod_ovs),
+                // Components should not be made reactive
+                overlays: this.$props.overlays.concat(this.mod_ovs)
+                    .map(x => markRaw(toRaw(x))),
                 data: this.decubed,
                 width: this.$props.width - offset,
                 height: this.$props.height,

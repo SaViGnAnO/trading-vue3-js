@@ -5,7 +5,24 @@
 import worker_data from './tmp/ww$$$.json'
 import Utils from '../stuff/utils.js'
 import lz from 'lz-string'
+import { isProxy, toRaw } from 'vue'
 import {} from './script_ww.js' // For webworker-loader to find the ww
+
+// Vue 3 proxies cannot be cloned by postMessage(), so pass the raw objects.
+// Content of a raw object is usually raw as well, but messages are composed
+// of several (possibly reactive) objects
+function unproxy(x) {
+    if (isProxy(x)) x = toRaw(x)
+    if (Array.isArray(x)) {
+        return x.some(isProxy) ? x.map(unproxy) : x
+    }
+    if (x && Object.getPrototypeOf(x) === Object.prototype) {
+        let res = {}
+        for (var k in x) res[k] = unproxy(x[k])
+        return res
+    }
+    return x
+}
 
 const HAS_WINDOW = typeof window !== 'undefined'
 
@@ -15,14 +32,14 @@ class WebWork {
         this.dc = dc
         this.tasks = {}
         this.onevent = () => {}
-    if (HAS_WINDOW) this.start()
+        if (HAS_WINDOW) this.start()
     }
 
     start() {
-    if (!HAS_WINDOW) return
-    if (this.worker) this.worker.terminate()
+        if (!HAS_WINDOW) return
+        if (this.worker) this.worker.terminate()
         // URL.createObjectURL
-    window.URL = window.URL || window.webkitURL
+        window.URL = window.URL || window.webkitURL
         let data = lz.decompressFromBase64(worker_data[0])
         var blob
         try {
@@ -51,6 +68,7 @@ class WebWork {
 
     send(msg, tx_keys) {
         if (!HAS_WINDOW) return
+        msg = unproxy(msg)
         if (this.dc.sett.node_url) {
             return this.send_node(msg, tx_keys)
         }
@@ -64,8 +82,8 @@ class WebWork {
 
     // Send to node.js via websocket
     send_node(msg, tx_keys) {
-    if (!HAS_WINDOW) return
-    if (!this.socket) this.start_socket()
+        if (!HAS_WINDOW) return
+        if (!this.socket) this.start_socket()
         if (this.socket && this.socket.readyState) {
             // Send the old messages first
             while(this.msg_queue.length) {

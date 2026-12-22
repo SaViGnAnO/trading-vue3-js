@@ -39,6 +39,7 @@ import Utils from '../stuff/utils.js'
 
 export default {
     name: 'UxWrapper',
+    emits: ['custom-event'],
     props: ['ux', 'updater', 'colors', 'config'],
     mounted() {
         this.self = document.getElementById(this.uuid)
