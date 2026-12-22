@@ -56,6 +56,7 @@ export default class Grid {
             if (this.cursor.mode === 'aim') {
                 return this.emit_cursor_coord(event)
             }
+            if (Utils.is_mobile && this.grab_tool(event)) return
             let tfrm = this.$p.y_transform
             this.drug = {
                 x: event.center.x + this.offset_x,
@@ -80,6 +81,9 @@ export default class Grid {
         mc.on('panmove', event => {
             if (Utils.is_mobile) {
                 this.calc_offset()
+                if (this.grabbed) {
+                    this.emit_cursor_coord(event, { tap: true })
+                }
                 this.propagate('mousemove', this.touch2mouse(event))
             }
             if (this.drug) {
@@ -101,22 +105,25 @@ export default class Grid {
             if (Utils.is_mobile && this.drug) {
                 this.pan_fade(event)
             }
+            if (this.grabbed) {
+                this.grabbed = false
+                this.propagate('mouseup', this.touch2mouse(event))
+                this.comp.$emit('cursor-changed', { tap: true })
+            }
             this.drug = null
             this.comp.$emit('cursor-locked', false)
         })
 
         mc.on('tap', event => {
             if (!Utils.is_mobile) return
-            this.sim_mousedown(event)
             if (this.fade) this.fade.stop()
-            this.comp.$emit('cursor-changed', {})
-            this.comp.$emit('cursor-changed', {
-                /*grid_id: this.id,
-                x: undefined,//event.center.x + this.offset_x,
-                y: undefined,//event.center.y + this.offset_y,*/
-                mode: 'explore'
+            // Tools take the position from the cursor, so it has to be
+            // set (and passed to the overlays) before they get the tap
+            this.emit_cursor_coord(event, { tap: true })
+            this.comp.$nextTick(() => {
+                this.sim_mousedown(event)
+                setTimeout(() => this.after_tap(event), 100)
             })
-            this.update()
         })
 
         mc.on('pinchstart', () =>  {
@@ -186,6 +193,46 @@ export default class Grid {
         this.comp.$emit('custom-event', {
             event: 'grid-mousedown', args: [this.id, event]
         })
+    }
+
+    // Drag a tool (or one of its pins) with the finger.
+    // Returns false if there is nothing at this position
+    grab_tool(event) {
+        // Position where the finger was put down
+        let start = {
+            srcEvent: event.srcEvent,
+            center: {
+                x: event.center.x - event.deltaX,
+                y: event.center.y - event.deltaY
+            }
+        }
+        this.calc_offset()
+        this.emit_cursor_coord(start, { tap: true })
+        let e = this.touch2mouse(start), prevented = false
+        // Touch events may be already prevented by the browser handling
+        e.original = {
+            get defaultPrevented() { return prevented },
+            preventDefault() { prevented = true }
+        }
+        this.propagate('mousemove', e)
+        this.propagate('mousedown', e)
+        // Tools & pins prevent the default if they were hit
+        this.grabbed = prevented
+        if (!this.grabbed) {
+            this.propagate('mouseup', e)
+            this.comp.$emit('cursor-changed', { tap: true })
+        }
+        return this.grabbed
+    }
+
+    after_tap(event) {
+        if (this.cursor.scroll_lock) {
+            // Tool isn't finished yet: the next pin follows the finger
+            this.emit_cursor_coord(event, { mode: 'aim' })
+        } else {
+            this.comp.$emit('cursor-changed', { tap: true, mode: 'explore' })
+        }
+        this.update()
     }
 
     // Simulated mousedown (for mobile)

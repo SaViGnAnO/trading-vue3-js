@@ -91,7 +91,8 @@ export default {
         },
         cursor_changed(e) {
             if (e.mode) this.cursor.mode = e.mode
-            if (this.cursor.mode !== 'explore') {
+            // A tap sets the position (for tools), but shows no crosshair
+            if (this.cursor.mode !== 'explore' || e.tap) {
                 this.updater.sync(e)
             }
             if (this._hook_xchanged) this.ce('?x-changed', e)
